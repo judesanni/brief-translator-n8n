@@ -1,0 +1,797 @@
+{
+  "name": "Brief Translator - Text and Searchable PDF",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Creative Brief Translator",
+        "formDescription": "Submit a plain-language brief. Missing details and contradictions will be flagged before production.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Requester name",
+              "fieldName": "requester",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Requester email",
+              "fieldType": "email",
+              "fieldName": "requester_email"
+            },
+            {
+              "fieldLabel": "Project objective",
+              "fieldType": "textarea",
+              "fieldName": "objective"
+            },
+            {
+              "fieldLabel": "Target audience",
+              "fieldType": "textarea",
+              "fieldName": "audience"
+            },
+            {
+              "fieldLabel": "Deliverables",
+              "fieldType": "textarea",
+              "fieldName": "deliverables"
+            },
+            {
+              "fieldLabel": "Channels or platforms",
+              "fieldName": "channels"
+            },
+            {
+              "fieldLabel": "Dimensions or formats",
+              "fieldName": "dimensions"
+            },
+            {
+              "fieldLabel": "Required copy",
+              "fieldType": "textarea",
+              "fieldName": "required_copy"
+            },
+            {
+              "fieldLabel": "Deadline",
+              "fieldName": "deadline"
+            },
+            {
+              "fieldLabel": "References and links",
+              "fieldType": "textarea",
+              "fieldName": "references"
+            },
+            {
+              "fieldLabel": "Brand assets",
+              "fieldType": "textarea",
+              "fieldName": "brand_assets"
+            },
+            {
+              "fieldLabel": "Approval requirements",
+              "fieldType": "textarea",
+              "fieldName": "approval_requirements"
+            },
+            {
+              "fieldLabel": "Full brief or voice-note transcript",
+              "fieldType": "textarea",
+              "fieldName": "brief_text",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Translate brief"
+        }
+      },
+      "id": "ea9797eb-4657-4c60-84a2-58757f596979",
+      "name": "Text Brief Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        704
+      ],
+      "webhookId": "f28aa58e-4b4e-42d4-a19c-28a5052c7769"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const f=$json;const raw=[f.brief_text,f.objective,f.audience,f.deliverables,f.channels,f.dimensions,f.required_copy,f.deadline,f.references,f.brand_assets,f.approval_requirements].filter(Boolean).join('\\n');return {json:{...f,source_type:'Form',brief_id:'FORM-'+Date.now(),extracted_text:raw,original_source_ref:'n8n form submission',ai_input:JSON.stringify({form:f,source_text:raw})}};"
+      },
+      "id": "d7e03941-b850-49a7-8e97-1a10f1a7ebc0",
+      "name": "Prepare Text Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"You are a creative operations brief analyst helping a design team. Return ONLY one compact valid JSON object, no markdown. Extract facts only; never invent budget, dimensions, deadlines, audience, assets or approvals. Fields: objective, audience, deliverables (array), channels (array), dimensions, required_copy, deadline, references (array), brand_assets (array), approval_requirements, missing_information (array), contradictions (array), asset_checklist (array), clarification_message, validation_status (Ready or Needs clarification), explicit_information (max 4 short facts), interpretations (max 3 plain-string inferences, each starting with 'Assumed:'). Rules: put in contradictions every choice left open ('either', 'whichever'), conflicting or unclear dates, and approvers unavailable before the deadline. Put in missing_information every item the designer needs but lacks (files, copy, quantities, sizes, exact deadline, audience). Leave dimensions empty if not decided. clarification_message: a warm plain-language note to a non-designer client, no jargon, at most 5 numbered questions, one per missing or conflicting item, offering a sensible default where possible. validation_status is Ready only when nothing is missing or conflicting. Arrays max 5 items. Source: \" + $json.ai_input }}",
+        "batching": {}
+      },
+      "id": "8ced55dc-ada0-492f-84b5-0d00f968e780",
+      "name": "Translate Text Brief with Groq",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1776,
+        592
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 3500,
+          "temperature": 0.1
+        }
+      },
+      "id": "11d95000-56c0-4839-83f2-72c37257ac12",
+      "name": "Groq GPT-OSS 20B",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        832
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "YEUoB333qj36kDnR",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s=$('Prepare Text Brief').item.json;let a={};const raw=String($json.text||'');try{const clean=raw.replace(/```json|```/g,'').trim();const m=clean.match(/\\{[\\s\\S]*\\}/);a=JSON.parse(m?m[0]:clean);}catch(e){}const str=x=>Array.isArray(x)?x.map(i=>i&&typeof i==='object'?Object.values(i).join(': '):String(i)).join('\\n'):(x&&typeof x==='object'?Object.values(x).join(': '):String(x||''));const fb=k=>s[k]??'';return {json:{brief_id:s.brief_id,source_type:s.source_type,requester:s.requester||'',objective:str(a.objective)||fb('objective'),audience:str(a.audience)||fb('audience'),deliverables:str(a.deliverables)||str(fb('deliverables')),channels:str(a.channels)||str(fb('channels')),dimensions:str(a.dimensions),required_copy:str(a.required_copy)||fb('required_copy'),deadline:str(a.deadline)||fb('deadline'),references:str(a.references)||str(fb('references')),brand_assets:str(a.brand_assets)||str(fb('brand_assets')),approval_requirements:str(a.approval_requirements)||fb('approval_requirements'),missing_information:str(a.missing_information),contradictions:str(a.contradictions),asset_checklist:str(a.asset_checklist),clarification_message:str(a.clarification_message),extracted_text:s.extracted_text,original_source_ref:s.original_source_ref,validation_status:str(a.validation_status)||'Needs clarification - AI response could not be parsed',created_at:new Date().toISOString(),explicit_information:str(a.explicit_information),interpretations:str(a.interpretations)}};"
+      },
+      "id": "0a71a9e7-f08a-42a5-9cce-256cd16853d1",
+      "name": "Finalize Text Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "JzUCIDXzob1KGHLn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "brief_id",
+              "keyValue": "={{ $json.brief_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "brief_id": "={{ $json.brief_id }}",
+            "source_type": "={{ $json.source_type }}",
+            "requester": "={{ $json.requester }}",
+            "objective": "={{ $json.objective }}",
+            "audience": "={{ $json.audience }}",
+            "deliverables": "={{ $json.deliverables }}",
+            "channels": "={{ $json.channels }}",
+            "dimensions": "={{ $json.dimensions }}",
+            "required_copy": "={{ $json.required_copy }}",
+            "deadline": "={{ $json.deadline }}",
+            "references": "={{ $json.references }}",
+            "brand_assets": "={{ $json.brand_assets }}",
+            "approval_requirements": "={{ $json.approval_requirements }}",
+            "missing_information": "={{ $json.missing_information }}",
+            "contradictions": "={{ $json.contradictions }}",
+            "asset_checklist": "={{ $json.asset_checklist }}",
+            "clarification_message": "={{ $json.clarification_message }}",
+            "extracted_text": "={{ $json.extracted_text }}",
+            "original_source_ref": "={{ $json.original_source_ref }}",
+            "validation_status": "={{ $json.validation_status }}",
+            "created_at": "={{ $json.created_at }}",
+            "explicit_information": "={{ $json.explicit_information }}",
+            "interpretations": "={{ $json.interpretations }}"
+          },
+          "schema": [
+            {
+              "id": "brief_id",
+              "displayName": "brief_id",
+              "type": "string"
+            },
+            {
+              "id": "source_type",
+              "displayName": "source_type",
+              "type": "string"
+            },
+            {
+              "id": "requester",
+              "displayName": "requester",
+              "type": "string"
+            },
+            {
+              "id": "objective",
+              "displayName": "objective",
+              "type": "string"
+            },
+            {
+              "id": "audience",
+              "displayName": "audience",
+              "type": "string"
+            },
+            {
+              "id": "deliverables",
+              "displayName": "deliverables",
+              "type": "string"
+            },
+            {
+              "id": "channels",
+              "displayName": "channels",
+              "type": "string"
+            },
+            {
+              "id": "dimensions",
+              "displayName": "dimensions",
+              "type": "string"
+            },
+            {
+              "id": "required_copy",
+              "displayName": "required_copy",
+              "type": "string"
+            },
+            {
+              "id": "deadline",
+              "displayName": "deadline",
+              "type": "string"
+            },
+            {
+              "id": "references",
+              "displayName": "references",
+              "type": "string"
+            },
+            {
+              "id": "brand_assets",
+              "displayName": "brand_assets",
+              "type": "string"
+            },
+            {
+              "id": "approval_requirements",
+              "displayName": "approval_requirements",
+              "type": "string"
+            },
+            {
+              "id": "missing_information",
+              "displayName": "missing_information",
+              "type": "string"
+            },
+            {
+              "id": "contradictions",
+              "displayName": "contradictions",
+              "type": "string"
+            },
+            {
+              "id": "asset_checklist",
+              "displayName": "asset_checklist",
+              "type": "string"
+            },
+            {
+              "id": "clarification_message",
+              "displayName": "clarification_message",
+              "type": "string"
+            },
+            {
+              "id": "extracted_text",
+              "displayName": "extracted_text",
+              "type": "string"
+            },
+            {
+              "id": "original_source_ref",
+              "displayName": "original_source_ref",
+              "type": "string"
+            },
+            {
+              "id": "validation_status",
+              "displayName": "validation_status",
+              "type": "string"
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "type": "date"
+            },
+            {
+              "id": "explicit_information",
+              "displayName": "explicit_information",
+              "type": "string"
+            },
+            {
+              "id": "interpretations",
+              "displayName": "interpretations",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1b28b43-2fed-4fd6-87c3-80747f152827",
+      "name": "Upsert Structured Brief",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2352,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Upload a searchable PDF brief",
+        "formDescription": "Upload a text-based PDF with selectable text. The original is preserved in Google Drive and text is extracted with n8n's built-in PDF extractor at no additional API cost. Scanned/image-only PDFs and image uploads are not supported in this free setup.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Requester name",
+              "fieldName": "requester",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Requester email",
+              "fieldType": "email",
+              "fieldName": "requester_email"
+            },
+            {
+              "fieldLabel": "Additional context",
+              "fieldType": "textarea",
+              "fieldName": "brief_text"
+            },
+            {
+              "fieldLabel": "Brief document",
+              "fieldType": "file",
+              "fieldName": "data",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Extract and translate"
+        }
+      },
+      "id": "f49d3d42-ecad-4583-8195-381904b01201",
+      "name": "PDF and Image Brief Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        432,
+        400
+      ],
+      "webhookId": "179e83bc-6dba-413f-956a-65dd82a3cd80"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.requester }} - Original Brief",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {
+          "ocrLanguage": "en",
+          "useContentAsIndexableText": true
+        }
+      },
+      "id": "40ab203d-8b80-4257-aead-0ebc18dd2b53",
+      "name": "Preserve Original in Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        656,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "fvwit5X8es91y941",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "3e3e44df-1dd3-45d7-9c51-4d809302a7f1",
+      "name": "Download Original for OCR",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        880,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "fvwit5X8es91y941",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "838e2ecb-6c49-4567-90b4-8f3c405837f4",
+      "name": "Extract OCR Text from PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1328,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const f=$('PDF and Image Brief Intake Form').item.json;const id=$('Preserve Original in Google Drive').item.json.id;const txt=String($json.text||$json.data||JSON.stringify($json)).slice(0,25000);return {json:{...f,source_type:'OCR Document',brief_id:'DOC-'+Date.now(),extracted_text:txt,original_source_ref:'https://drive.google.com/file/d/'+id,ai_input:JSON.stringify({form:f,document_text:txt})}};"
+      },
+      "id": "44933521-55ed-4e9f-b5ae-6d2e0e4cf54e",
+      "name": "Prepare OCR Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"You are a creative operations brief analyst helping a design team. Return ONLY one compact valid JSON object, no markdown. Extract facts only; never invent budget, dimensions, deadlines, audience, assets or approvals. Fields: objective, audience, deliverables (array), channels (array), dimensions, required_copy, deadline, references (array), brand_assets (array), approval_requirements, missing_information (array), contradictions (array), asset_checklist (array), clarification_message, validation_status (Ready or Needs clarification), explicit_information (max 4 short facts), interpretations (max 3 plain-string inferences, each starting with 'Assumed:'). Rules: put in contradictions every choice left open ('either', 'whichever'), conflicting or unclear dates, and approvers unavailable before the deadline. Put in missing_information every item the designer needs but lacks (files, copy, quantities, sizes, exact deadline, audience). Leave dimensions empty if not decided. clarification_message: a warm plain-language note to a non-designer client, no jargon, at most 5 numbered questions, one per missing or conflicting item, offering a sensible default where possible. validation_status is Ready only when nothing is missing or conflicting. Arrays max 5 items. Source: \" + $json.ai_input }}",
+        "batching": {}
+      },
+      "id": "00fbfe1d-ff1c-4a0c-b560-9355f82909fa",
+      "name": "Translate OCR Brief with Groq",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1776,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s=$('Prepare OCR Brief').item.json;let a={};const raw=String($json.text||'');try{const clean=raw.replace(/```json|```/g,'').trim();const m=clean.match(/\\{[\\s\\S]*\\}/);a=JSON.parse(m?m[0]:clean);}catch(e){}const str=x=>Array.isArray(x)?x.map(i=>i&&typeof i==='object'?Object.values(i).join(': '):String(i)).join('\\n'):(x&&typeof x==='object'?Object.values(x).join(': '):String(x||''));const fb=k=>s[k]??'';return {json:{brief_id:s.brief_id,source_type:s.source_type,requester:s.requester||'',objective:str(a.objective)||fb('objective'),audience:str(a.audience)||fb('audience'),deliverables:str(a.deliverables)||str(fb('deliverables')),channels:str(a.channels)||str(fb('channels')),dimensions:str(a.dimensions),required_copy:str(a.required_copy)||fb('required_copy'),deadline:str(a.deadline)||fb('deadline'),references:str(a.references)||str(fb('references')),brand_assets:str(a.brand_assets)||str(fb('brand_assets')),approval_requirements:str(a.approval_requirements)||fb('approval_requirements'),missing_information:str(a.missing_information),contradictions:str(a.contradictions),asset_checklist:str(a.asset_checklist),clarification_message:str(a.clarification_message),extracted_text:s.extracted_text,original_source_ref:s.original_source_ref,validation_status:str(a.validation_status)||'Needs clarification - AI response could not be parsed',created_at:new Date().toISOString(),explicit_information:str(a.explicit_information),interpretations:str(a.interpretations)}};"
+      },
+      "id": "eef727b3-4e66-4085-a639-9f7a36570bc3",
+      "name": "Finalize OCR Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "maxResults": 20,
+        "filters": {
+          "labelIds": [
+            "Label_8"
+          ],
+          "readStatus": "both"
+        },
+        "options": {
+          "downloadAttachments": false
+        }
+      },
+      "id": "e6a7637d-1a11-4902-bc03-e1692a93f0fc",
+      "name": "Gmail Creative Brief Intake",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        1328,
+        992
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "C65xV9K3dsKMURVy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const txt=String($json.text||$json.textAsHtml||$json.html||$json.snippet||'').slice(0,20000);return {json:{source_type:'Gmail',brief_id:'MAIL-'+String($json.id||$json.threadId||Date.now()),requester:($json.from&&$json.from.value&&$json.from.value[0]&&$json.from.value[0].address)||'',extracted_text:txt,original_source_ref:'Gmail message '+String($json.id||''),ai_input:JSON.stringify({subject:$json.subject||'',body:txt})}};"
+      },
+      "id": "e94afe69-7a42-419b-84eb-058a85123a79",
+      "name": "Prepare Email Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"You are a creative operations brief analyst helping a design team. Return ONLY one compact valid JSON object, no markdown. Extract facts only; never invent budget, dimensions, deadlines, audience, assets or approvals. Fields: objective, audience, deliverables (array), channels (array), dimensions, required_copy, deadline, references (array), brand_assets (array), approval_requirements, missing_information (array), contradictions (array), asset_checklist (array), clarification_message, validation_status (Ready or Needs clarification), explicit_information (max 4 short facts), interpretations (max 3 plain-string inferences, each starting with 'Assumed:'). Rules: put in contradictions every choice left open ('either', 'whichever'), conflicting or unclear dates, and approvers unavailable before the deadline. Put in missing_information every item the designer needs but lacks (files, copy, quantities, sizes, exact deadline, audience). Leave dimensions empty if not decided. clarification_message: a warm plain-language note to a non-designer client, no jargon, at most 5 numbered questions, one per missing or conflicting item, offering a sensible default where possible. validation_status is Ready only when nothing is missing or conflicting. Arrays max 5 items. Source: \" + $json.ai_input }}",
+        "batching": {}
+      },
+      "id": "a12dad49-20fb-4c3d-97c4-cc252a8969c5",
+      "name": "Translate Email Brief with Groq",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1776,
+        992
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s=$('Prepare Email Brief').item.json;let a={};const raw=String($json.text||'');try{const clean=raw.replace(/```json|```/g,'').trim();const m=clean.match(/\\{[\\s\\S]*\\}/);a=JSON.parse(m?m[0]:clean);}catch(e){}const str=x=>Array.isArray(x)?x.map(i=>i&&typeof i==='object'?Object.values(i).join(': '):String(i)).join('\\n'):(x&&typeof x==='object'?Object.values(x).join(': '):String(x||''));return {json:{brief_id:s.brief_id,source_type:s.source_type,requester:s.requester||'',objective:str(a.objective),audience:str(a.audience),deliverables:str(a.deliverables),channels:str(a.channels),dimensions:str(a.dimensions),required_copy:str(a.required_copy),deadline:str(a.deadline),references:str(a.references),brand_assets:str(a.brand_assets),approval_requirements:str(a.approval_requirements),missing_information:str(a.missing_information),contradictions:str(a.contradictions),asset_checklist:str(a.asset_checklist),clarification_message:str(a.clarification_message),extracted_text:s.extracted_text,original_source_ref:s.original_source_ref,validation_status:str(a.validation_status)||'Needs clarification - AI response could not be parsed',created_at:new Date().toISOString(),explicit_information:str(a.explicit_information),interpretations:str(a.interpretations)}};"
+      },
+      "id": "af7b5bd9-6e26-4ff2-8040-646217a2fe26",
+      "name": "Finalize Email Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        992
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Text Brief Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Prepare Text Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text Brief": {
+      "main": [
+        [
+          {
+            "node": "Translate Text Brief with Groq",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate Text Brief with Groq": {
+      "main": [
+        [
+          {
+            "node": "Finalize Text Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Text Brief": {
+      "main": [
+        [
+          {
+            "node": "Upsert Structured Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF and Image Brief Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Preserve Original in Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preserve Original in Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Download Original for OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract OCR Text from PDF": {
+      "main": [
+        [
+          {
+            "node": "Prepare OCR Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare OCR Brief": {
+      "main": [
+        [
+          {
+            "node": "Translate OCR Brief with Groq",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate OCR Brief with Groq": {
+      "main": [
+        [
+          {
+            "node": "Finalize OCR Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize OCR Brief": {
+      "main": [
+        [
+          {
+            "node": "Upsert Structured Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Creative Brief Intake": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Brief": {
+      "main": [
+        [
+          {
+            "node": "Translate Email Brief with Groq",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate Email Brief with Groq": {
+      "main": [
+        [
+          {
+            "node": "Finalize Email Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Email Brief": {
+      "main": [
+        [
+          {
+            "node": "Upsert Structured Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Original for OCR": {
+      "main": [
+        [
+          {
+            "node": "Extract OCR Text from PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq GPT-OSS 20B": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Translate Text Brief with Groq",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Translate OCR Brief with Groq",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Translate Email Brief with Groq",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "808050b1-6b52-4108-907b-3a80d34d16a0",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "e6475b8e74ec1f95477958785c161a720d21b7d01d5034cd684c27aff46ba55d"
+  },
+  "nodeGroups": [],
+  "id": "u8G9qQcng92CjW0N",
+  "tags": []
+}
