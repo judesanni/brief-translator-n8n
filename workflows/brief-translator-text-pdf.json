@@ -86,7 +86,7 @@
         1328,
         704
       ],
-      "webhookId": "f28aa58e-4b4e-42d4-a19c-28a5052c7769"
+      "webhookId": "77c0fe04-dbff-4fa0-a7fc-93c987e88856"
     },
     {
       "parameters": {
@@ -135,13 +135,7 @@
       "position": [
         1856,
         832
-      ],
-      "credentials": {
-        "groqApi": {
-          "id": "YEUoB333qj36kDnR",
-          "name": "Groq account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -375,7 +369,7 @@
         432,
         400
       ],
-      "webhookId": "179e83bc-6dba-413f-956a-65dd82a3cd80"
+      "webhookId": "19e49795-dec6-41ac-917a-de093b1b4fa7"
     },
     {
       "parameters": {
@@ -406,13 +400,7 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "fvwit5X8es91y941",
-          "name": "Google Drive account"
-        }
-      }
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -436,13 +424,7 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "fvwit5X8es91y941",
-          "name": "Google Drive account"
-        }
-      }
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -535,13 +517,7 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "C65xV9K3dsKMURVy",
-          "name": "Gmail account"
-        }
-      }
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -590,7 +566,6 @@
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "Text Brief Intake Form": {
       "main": [
@@ -779,19 +754,11 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "808050b1-6b52-4108-907b-3a80d34d16a0",
-  "meta": {
-    "aiBuilderAssisted": true,
-    "builderVariant": "mcp",
-    "instanceId": "e6475b8e74ec1f95477958785c161a720d21b7d01d5034cd684c27aff46ba55d"
-  },
-  "nodeGroups": [],
-  "id": "u8G9qQcng92CjW0N",
-  "tags": []
+  "nodeGroups": []
 }
